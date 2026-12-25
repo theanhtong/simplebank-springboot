@@ -74,6 +74,29 @@ The API runs at `http://localhost:8081`.
 Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
 Open `http://localhost:8025` to read the emails. Mailpit catches them, so nothing is really sent.
 
+## Demo data
+
+Start the app with the `demo` profile to create users that are ready to log in,
+with some money and history. It is safe to start it more than once.
+
+```bash
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=demo"
+```
+
+If the app runs in Docker, add `SPRING_PROFILES_ACTIVE=demo` to `.env` before you start it.
+
+| Username | Password | Role |
+|---|---|---|
+| `alice` | `password123` | Customer |
+| `bob` | `password123` | Customer |
+| `carol` | `password123` | Customer |
+| `emma` | `password123` | Customer |
+| `frank` | `password123` | Customer |
+| `grace` | `password123` | Customer |
+| `david` | `password123` | Banker, can deposit money |
+
+Never use this profile in production, because everyone can read these passwords.
+
 ## Web app
 
 The `web` folder has pages for every endpoint: register, log in, reset the password,
