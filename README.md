@@ -15,7 +15,7 @@ Users can register, log in, check their balance, transfer money and view their h
 - Each user has one VND account
 - Bankers can deposit money into an account
 - Transfer money between accounts
-- Transaction history with paging
+- Transaction history with paging, showing who sent or received the money
 
 ## Tech stack
 

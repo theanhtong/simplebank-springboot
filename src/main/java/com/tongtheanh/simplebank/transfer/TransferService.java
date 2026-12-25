@@ -4,7 +4,6 @@ import com.tongtheanh.simplebank.account.Account;
 import com.tongtheanh.simplebank.account.AccountRepository;
 import com.tongtheanh.simplebank.entry.Entry;
 import com.tongtheanh.simplebank.entry.EntryRepository;
-import com.tongtheanh.simplebank.entry.EntryType;
 import com.tongtheanh.simplebank.transfer.dto.TransferRequest;
 import com.tongtheanh.simplebank.transfer.dto.TransferResponse;
 import java.util.Optional;
@@ -58,8 +57,8 @@ public class TransferService {
         to.deposit(amount);
 
         Transfer transfer = transferRepository.save(new Transfer(from, to, amount, idempotencyKey));
-        entryRepository.save(new Entry(from, EntryType.TRANSFER, -amount));
-        entryRepository.save(new Entry(to, EntryType.TRANSFER, amount));
+        entryRepository.save(Entry.transferOut(transfer));
+        entryRepository.save(Entry.transferIn(transfer));
 
         return TransferResponse.from(transfer);
     }

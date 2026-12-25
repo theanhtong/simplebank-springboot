@@ -4,7 +4,6 @@ import com.tongtheanh.simplebank.account.dto.AccountResponse;
 import com.tongtheanh.simplebank.account.dto.DepositRequest;
 import com.tongtheanh.simplebank.entry.Entry;
 import com.tongtheanh.simplebank.entry.EntryRepository;
-import com.tongtheanh.simplebank.entry.EntryType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,7 @@ public class AccountService {
                 .orElseThrow(AccountService::accountNotFound);
 
         account.deposit(request.amount());
-        entryRepository.save(new Entry(account, EntryType.DEPOSIT, request.amount()));
+        entryRepository.save(Entry.deposit(account, request.amount()));
 
         return AccountResponse.from(account);
     }
