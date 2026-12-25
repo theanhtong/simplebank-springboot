@@ -26,6 +26,8 @@ Users can register, log in, check their balance, transfer money and view their h
 Java 21, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL 17,
 Redis, Flyway, Spring Mail, Swagger, Docker, JUnit 5, Testcontainers
 
+Web app: React, TypeScript, Vite, Tailwind CSS
+
 ## Safe money transfers
 
 - **All or nothing:** a transfer runs in one database transaction.
@@ -71,6 +73,23 @@ You need Docker. Java 21 is only needed for development.
 The API runs at `http://localhost:8081`.
 Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
 Open `http://localhost:8025` to read the emails. Mailpit catches them, so nothing is really sent.
+
+## Web app
+
+The `web` folder has pages for every endpoint: register, log in, reset the password,
+see the balance and history, transfer money, edit the profile, and deposit (bankers only).
+You need Node.js 22.12 or newer, and the API must be running.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+Links in the emails open plain pages of the API by default.
+To open them in the web app, add `APP_BASE_URL=http://localhost:3000` to `.env` and restart the API.
 
 ## API
 
