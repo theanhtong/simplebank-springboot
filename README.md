@@ -19,7 +19,7 @@ Users can register, log in, check their balance, transfer money and view their h
 ## Tech stack
 
 Java 21, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL 17,
-Flyway, Docker, JUnit 5, Testcontainers
+Flyway, Swagger, Docker, JUnit 5, Testcontainers
 
 ## Safe money transfers
 
@@ -47,6 +47,7 @@ You need Java 21 and Docker.
    ```
 
 The API runs at `http://localhost:8081`.
+Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
 
 ## API
 
