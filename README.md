@@ -1,0 +1,75 @@
+# Simple Bank
+
+A small banking REST API built with Java and Spring Boot.
+Users can register, log in, check their balance, transfer money and view their history.
+
+> **Note:** This is a personal learning project, not a real banking product.
+> Please do not use it with real money or real user data.
+
+## Features
+
+- Register and log in with JWT
+- Each user has one VND account
+- Bankers can deposit money into an account
+- Transfer money between accounts
+- Transaction history with paging
+
+## Tech stack
+
+Java 21, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL 17,
+Flyway, Docker, JUnit 5, Testcontainers
+
+## Safe money transfers
+
+- **All or nothing:** a transfer runs in one database transaction.
+- **No lost updates:** account rows are locked before the balance is read.
+- **No deadlocks:** the account with the lower ID is always locked first.
+- **Tested:** integration tests run many transfers at the same time on a real PostgreSQL database.
+
+## Getting started
+
+You need Java 21 and Docker.
+
+1. Copy `.env.example` to `.env`.
+2. Set `POSTGRES_PASSWORD` and `JWT_SECRET`. You can create a secret with:
+
+   ```bash
+   openssl rand -base64 32
+   ```
+
+3. Start the database and the app:
+
+   ```bash
+   docker compose up -d
+   ./mvnw spring-boot:run
+   ```
+
+The API runs at `http://localhost:8081`.
+
+## API
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Create a user and an account |
+| POST | `/auth/login` | Public | Get an access token |
+| GET | `/users/me` | Logged in | My profile |
+| GET | `/accounts/me` | Logged in | My balance |
+| GET | `/accounts/me/entries?page=0&size=20` | Logged in | My transaction history |
+| POST | `/accounts/{id}/deposit` | Banker | Deposit money |
+| POST | `/transfers` | Logged in | Transfer money |
+
+Send the token in the `Authorization: Bearer <token>` header.
+
+Example transfer:
+
+```json
+{ "toAccountId": 2, "amount": 30000 }
+```
+
+## Run the tests
+
+Docker must be running. The tests use a temporary database.
+
+```bash
+./mvnw test
+```
