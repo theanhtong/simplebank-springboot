@@ -1,5 +1,8 @@
 package com.tongtheanh.simplebank.auth;
 
+import com.tongtheanh.simplebank.auth.dto.LoginRequest;
+import com.tongtheanh.simplebank.auth.dto.LoginResponse;
+import com.tongtheanh.simplebank.auth.dto.RegisterRequest;
 import com.tongtheanh.simplebank.user.UserResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,5 +19,10 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }

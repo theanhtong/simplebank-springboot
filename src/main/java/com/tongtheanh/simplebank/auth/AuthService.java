@@ -2,6 +2,9 @@ package com.tongtheanh.simplebank.auth;
 
 import com.tongtheanh.simplebank.account.Account;
 import com.tongtheanh.simplebank.account.AccountRepository;
+import com.tongtheanh.simplebank.auth.dto.LoginRequest;
+import com.tongtheanh.simplebank.auth.dto.LoginResponse;
+import com.tongtheanh.simplebank.auth.dto.RegisterRequest;
 import com.tongtheanh.simplebank.user.User;
 import com.tongtheanh.simplebank.user.UserRepository;
 import com.tongtheanh.simplebank.user.UserResponse;
@@ -18,6 +21,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
@@ -36,5 +40,13 @@ public class AuthService {
         accountRepository.save(new Account(user));
 
         return UserResponse.from(user);
+    }
+
+    public LoginResponse login(LoginRequest request) {
+        User user = userRepository.findByUsername(request.username())
+                .filter(u -> passwordEncoder.matches(request.password(), u.getHashedPassword()))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+        return new LoginResponse(tokenService.createAccessToken(user), UserResponse.from(user));
     }
 }
