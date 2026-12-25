@@ -23,3 +23,12 @@ jobs:
 
       # Docker is already available on the runner, so Testcontainers works as is.
       - run: ./mvnw -B -ntp verify
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only checks that the image builds. It is not pushed anywhere.
+      - run: docker build .
