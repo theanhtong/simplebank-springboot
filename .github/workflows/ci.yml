@@ -30,8 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Only checks that the image builds. It is not pushed anywhere.
+      # Only checks that the images build. They are not pushed anywhere.
       - run: docker build .
+      - run: docker build web
 
   web:
     runs-on: ubuntu-latest

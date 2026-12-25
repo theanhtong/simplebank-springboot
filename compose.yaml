@@ -53,6 +53,10 @@ services:
       MAIL_PORT: 1025
       JWT_SECRET: ${JWT_SECRET}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      # Links in the emails open the web app
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      # Read the real client IP from the header that Nginx sets
+      SERVER_FORWARD_HEADERS_STRATEGY: native
     ports:
       - "127.0.0.1:8081:8081"
     depends_on:
@@ -60,6 +64,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  # Also starts only with the app profile
+  web:
+    build: web
+    profiles: [app]
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - app
+
 volumes:
   pgdata:
   redisdata:

@@ -48,7 +48,7 @@ Web app: React, TypeScript, Vite, Tailwind CSS
 
 ## Getting started
 
-You need Docker. Java 21 is only needed for development.
+You need Docker. Java 21 and Node.js 22.12 or newer are only needed for development.
 
 1. Copy `.env.example` to `.env`.
 2. Set `POSTGRES_PASSWORD` and `JWT_SECRET`. You can create a secret with:
@@ -57,22 +57,38 @@ You need Docker. Java 21 is only needed for development.
    openssl rand -base64 32
    ```
 
-3. Start PostgreSQL, Redis, Mailpit and the app:
+3. To have users to try, uncomment `SPRING_PROFILES_ACTIVE=demo`. See [Demo data](#demo-data).
+4. Start everything:
 
    ```bash
    docker compose --profile app up -d --build
    ```
 
-   For development, run only PostgreSQL, Redis and Mailpit in Docker and the app with Maven:
+| Address | What |
+|---|---|
+| `http://localhost:3000` | Web app |
+| `http://localhost:8081/swagger-ui.html` | Every endpoint of the API |
+| `http://localhost:8025` | The emails. Mailpit catches them, so nothing is really sent |
 
-   ```bash
-   docker compose up -d
-   ./mvnw spring-boot:run
-   ```
+### Development
 
-The API runs at `http://localhost:8081`.
-Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
-Open `http://localhost:8025` to read the emails. Mailpit catches them, so nothing is really sent.
+Run only PostgreSQL, Redis and Mailpit in Docker:
+
+```bash
+docker compose up -d
+./mvnw spring-boot:run
+```
+
+Then start the web app in another terminal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+The links in the emails then open plain pages of the API.
+To open them in the web app, add `APP_BASE_URL=http://localhost:3000` to `.env` and restart the API.
 
 ## Demo data
 
@@ -101,18 +117,7 @@ Never use this profile in production, because everyone can read these passwords.
 
 The `web` folder has pages for every endpoint: register, log in, reset the password,
 see the balance and history, transfer money, edit the profile, and deposit (bankers only).
-You need Node.js 22.12 or newer, and the API must be running.
-
-```bash
-cd web
-npm install
-npm run dev
-```
-
-Open `http://localhost:3000`.
-
-Links in the emails open plain pages of the API by default.
-To open them in the web app, add `APP_BASE_URL=http://localhost:3000` to `.env` and restart the API.
+In Docker, Nginx serves the files and sends `/api` requests to the API.
 
 ## API
 
