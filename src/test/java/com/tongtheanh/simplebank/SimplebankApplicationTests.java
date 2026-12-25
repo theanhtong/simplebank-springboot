@@ -1,13 +1,11 @@
 package com.tongtheanh.simplebank;
 
+import com.tongtheanh.simplebank.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class SimplebankApplicationTests {
+class SimplebankApplicationTests extends IntegrationTest {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {
+    }
 }
