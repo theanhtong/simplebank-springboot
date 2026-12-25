@@ -16,6 +16,7 @@ class OpenApiTests extends IntegrationTest {
                 .andExpect(jsonPath("$.paths['/transfers'].post").exists())
                 .andExpect(jsonPath("$.paths['/accounts/me'].get.parameters").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.RegisterRequest.properties.length()").value(4))
+                .andExpect(jsonPath("$.components.schemas.RegisterRequest.properties.password.minLength").value(8))
                 .andExpect(jsonPath("$.components.schemas.ChangePasswordRequest.properties.length()").value(2))
                 .andExpect(jsonPath("$.paths['/auth/login'].post.security").isEmpty())
                 .andExpect(jsonPath("$.paths['/auth/change-password'].post.security[0].bearerAuth").exists())

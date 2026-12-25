@@ -53,7 +53,7 @@ public class AuthService {
                     HttpStatus.CONFLICT, "Username or email already exists", e);
         }
         // The bank account is created when the user verifies the email.
-        events.publishEvent(new EmailJob(user.getId()));
+        events.publishEvent(new EmailJob(EmailJob.Type.VERIFY_EMAIL, user.getId()));
 
         return UserResponse.from(user);
     }

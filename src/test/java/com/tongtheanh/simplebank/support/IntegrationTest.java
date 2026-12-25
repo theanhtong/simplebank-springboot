@@ -6,7 +6,9 @@ import com.tongtheanh.simplebank.account.AccountService;
 import com.tongtheanh.simplebank.account.dto.DepositRequest;
 import com.tongtheanh.simplebank.auth.TokenService;
 import com.tongtheanh.simplebank.common.SecretToken;
+import com.tongtheanh.simplebank.email.EmailQueue;
 import com.tongtheanh.simplebank.email.EmailVerificationService;
+import com.tongtheanh.simplebank.email.EmailWorker;
 import com.tongtheanh.simplebank.user.User;
 import com.tongtheanh.simplebank.user.UserRepository;
 import java.util.ArrayList;
@@ -53,6 +55,10 @@ public abstract class IntegrationTest {
     @Autowired
     private UserRepository userRepository;
     @Autowired
+    protected EmailWorker emailWorker;
+    @Autowired
+    protected FakeEmailSender emails;
+    @Autowired
     private EmailVerificationService verificationService;
     @Autowired
     private TokenService tokenService;
@@ -88,6 +94,17 @@ public abstract class IntegrationTest {
                 on conflict (user_id) do update set token_hash = excluded.token_hash""",
                 SecretToken.hash(token), username);
         verificationService.verify(token);
+    }
+
+    protected void runEmailWorker() {
+        for (int i = 0; i < 20 && emailQueueSize() > 0; i++) {
+            emailWorker.poll();
+        }
+    }
+
+    protected long emailQueueSize() {
+        Long size = redis.opsForStream().size(EmailQueue.STREAM);
+        return size == null ? 0 : size;
     }
 
     protected Customer newBanker() {

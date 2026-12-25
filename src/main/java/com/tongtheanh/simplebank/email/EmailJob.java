@@ -2,14 +2,18 @@ package com.tongtheanh.simplebank.email;
 
 import java.util.Map;
 
-// Asks the worker to send a verification link.
-public record EmailJob(Long userId) {
+public record EmailJob(Type type, Long userId) {
+
+    public enum Type {
+        VERIFY_EMAIL,
+        RESET_PASSWORD
+    }
 
     Map<String, String> toMap() {
-        return Map.of("userId", userId.toString());
+        return Map.of("type", type.name(), "userId", userId.toString());
     }
 
     static EmailJob fromMap(Map<String, String> map) {
-        return new EmailJob(Long.valueOf(map.get("userId")));
+        return new EmailJob(Type.valueOf(map.get("type")), Long.valueOf(map.get("userId")));
     }
 }

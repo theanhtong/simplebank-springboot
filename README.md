@@ -13,6 +13,7 @@ Users can register, log in, check their balance, transfer money and view their h
 - Register, verify the email with a link, and log in with JWT
 - Stay logged in with a refresh token, and log out per device
 - Login is locked for 15 minutes after 5 wrong passwords
+- Reset a forgotten password with a link sent to the email
 - Change the password, which logs out all other devices
 - Update the profile
 - Each user has one VND account
@@ -38,7 +39,7 @@ Redis, Flyway, Spring Mail, Swagger, Docker, JUnit 5, Testcontainers
 - **Fast API:** emails go to a Redis Streams queue and a background worker sends them.
 - **Not lost:** a failed email is tried up to 5 times, also after the app restarts.
 - **Safe links:** a link works once, for 15 minutes, and only its hash is stored.
-- **No spam:** each IP can register 10 times and ask for 20 new links per hour, and each email gets at most 5 new links.
+- **No spam:** each IP can register 10 times and ask for 20 links per hour, and each email gets at most 5 links of each type.
 - **No blocked names:** users who do not verify within 24 hours are deleted.
 - **Any provider:** the app sends over SMTP, so changing the provider only needs new `MAIL_*` values in `.env`.
   For a provider without SMTP, write another class that implements `EmailSender`.
@@ -82,6 +83,8 @@ Open `http://localhost:8025` to read the emails. Mailpit catches them, so nothin
 | POST | `/auth/change-password` | Logged in | Change my password, end all sessions and get new tokens |
 | GET | `/auth/verify-email?token=...` | Email link | Verify the email and create the account |
 | POST | `/auth/resend-verification` | Public | Send a new link |
+| POST | `/auth/forgot-password` | Public | Send a link to choose a new password |
+| POST | `/auth/reset-password` | Email link | Set a new password and end all sessions |
 | GET | `/users/me` | Logged in | My profile |
 | PUT | `/users/me` | Logged in | Update my full name |
 | GET | `/accounts/me` | Logged in | My balance |
@@ -90,6 +93,17 @@ Open `http://localhost:8025` to read the emails. Mailpit catches them, so nothin
 | POST | `/transfers` | Logged in | Transfer money |
 
 Send the token in the `Authorization: Bearer <token>` header.
+
+Every error has the same format. `errors` is only there when some fields are invalid:
+
+```json
+{
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Some fields are invalid",
+  "errors": { "password": ["size must be between 8 and 72"] }
+}
+```
 
 Example transfer. Use a new UUID for each transfer, and the same one when you retry:
 

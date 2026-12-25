@@ -2,11 +2,13 @@ package com.tongtheanh.simplebank.auth;
 
 import com.tongtheanh.simplebank.auth.dto.AccessTokenResponse;
 import com.tongtheanh.simplebank.auth.dto.ChangePasswordRequest;
+import com.tongtheanh.simplebank.auth.dto.ForgotPasswordRequest;
 import com.tongtheanh.simplebank.auth.dto.LoginRequest;
 import com.tongtheanh.simplebank.auth.dto.LoginResponse;
 import com.tongtheanh.simplebank.auth.dto.RefreshTokenRequest;
 import com.tongtheanh.simplebank.auth.dto.RegisterRequest;
 import com.tongtheanh.simplebank.auth.dto.ResendVerificationRequest;
+import com.tongtheanh.simplebank.auth.dto.ResetPasswordRequest;
 import com.tongtheanh.simplebank.email.EmailVerificationService;
 import com.tongtheanh.simplebank.user.UserResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -29,6 +31,7 @@ public class AuthController {
     private final AuthService authService;
     private final IpLimitService ipLimitService;
     private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -71,7 +74,20 @@ public class AuthController {
     @PostMapping("/resend-verification")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void resendVerification(@Valid @RequestBody ResendVerificationRequest request, HttpServletRequest http) {
-        ipLimitService.countResend(http.getRemoteAddr());
+        ipLimitService.countEmailRequest(http.getRemoteAddr());
         emailVerificationService.resendLink(request.email().toLowerCase(Locale.ROOT));
+    }
+
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
+        ipLimitService.countEmailRequest(http.getRemoteAddr());
+        passwordResetService.requestLink(request.email().toLowerCase(Locale.ROOT));
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.reset(request.token(), request.newPassword());
     }
 }

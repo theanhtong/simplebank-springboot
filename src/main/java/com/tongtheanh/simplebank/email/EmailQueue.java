@@ -12,7 +12,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class EmailQueue {
 
-    static final String STREAM = "email_jobs";
+    public static final String STREAM = "email_jobs";
 
     private final StringRedisTemplate redis;
 
@@ -23,7 +23,7 @@ public class EmailQueue {
             redis.opsForStream().add(STREAM, job.toMap());
         } catch (DataAccessException e) {
             // The data is already saved. The user can ask for a new email later.
-            log.error("Could not queue the email for user {}", job.userId(), e);
+            log.error("Could not queue {} email for user {}", job.type(), job.userId(), e);
         }
     }
 }

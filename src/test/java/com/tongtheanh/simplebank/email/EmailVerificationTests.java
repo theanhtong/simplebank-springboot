@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.tongtheanh.simplebank.auth.AuthService;
 import com.tongtheanh.simplebank.auth.dto.LoginRequest;
 import com.tongtheanh.simplebank.auth.dto.RegisterRequest;
-import com.tongtheanh.simplebank.support.FakeEmailSender;
 import com.tongtheanh.simplebank.support.IntegrationTest;
 import com.tongtheanh.simplebank.user.UnverifiedUserCleanupJob;
 import java.util.Collections;
@@ -34,10 +33,6 @@ class EmailVerificationTests extends IntegrationTest {
     @Autowired
     private UnverifiedUserCleanupJob cleanupJob;
     @Autowired
-    private EmailWorker worker;
-    @Autowired
-    private FakeEmailSender emails;
-    @Autowired
     private ScheduledTaskHolder scheduledTasks;
     @Autowired
     private TransactionTemplate transaction;
@@ -45,7 +40,7 @@ class EmailVerificationTests extends IntegrationTest {
     // Other tests also register users and leave jobs behind.
     @BeforeEach
     void emptyQueue() {
-        runWorker();
+        runEmailWorker();
     }
 
     @Test
@@ -62,8 +57,8 @@ class EmailVerificationTests extends IntegrationTest {
     @Test
     void linkCreatesTheAccountOnce() throws Exception {
         register("mail_link");
-        runWorker();
-        String link = lastLinkTo("mail_link@example.com");
+        runEmailWorker();
+        String link = emails.lastTokenTo("mail_link@example.com");
 
         verify(link).andExpect(status().isOk());
 
@@ -79,33 +74,33 @@ class EmailVerificationTests extends IntegrationTest {
     @Test
     void rejectsExpiredLink() throws Exception {
         register("mail_expired");
-        runWorker();
+        runEmailWorker();
         jdbc.update("update email_verifications set expires_at = now() - interval '1 second' where user_id = ?",
                 idOf("mail_expired"));
 
-        verify(lastLinkTo("mail_expired@example.com")).andExpect(status().isBadRequest());
+        verify(emails.lastTokenTo("mail_expired@example.com")).andExpect(status().isBadRequest());
     }
 
     @Test
     void storesOnlyTheHashOfTheToken() throws Exception {
         register("mail_hash");
-        runWorker();
+        runEmailWorker();
 
         String stored = jdbc.queryForObject("select token_hash from email_verifications where user_id = ?",
                 String.class, idOf("mail_hash"));
 
-        assertThat(stored).hasSize(64).isNotEqualTo(lastLinkTo("mail_hash@example.com"));
+        assertThat(stored).hasSize(64).isNotEqualTo(emails.lastTokenTo("mail_hash@example.com"));
     }
 
     @Test
     void newLinkReplacesTheOldOne() throws Exception {
         register("mail_resend");
-        runWorker();
-        String first = lastLinkTo("mail_resend@example.com");
+        runEmailWorker();
+        String first = emails.lastTokenTo("mail_resend@example.com");
 
         resend("Mail_Resend@Example.com").andExpect(status().isAccepted());
-        runWorker();
-        String second = lastLinkTo("mail_resend@example.com");
+        runEmailWorker();
+        String second = emails.lastTokenTo("mail_resend@example.com");
 
         verify(first).andExpect(status().isBadRequest());
         verify(second).andExpect(status().isOk());
@@ -118,7 +113,7 @@ class EmailVerificationTests extends IntegrationTest {
         resend("mail_known@example.com").andExpect(status().isAccepted());
         resend("mail_unknown@example.com").andExpect(status().isAccepted());
 
-        assertThat(queueSize()).isZero();
+        assertThat(emailQueueSize()).isZero();
     }
 
     @Test
@@ -136,7 +131,7 @@ class EmailVerificationTests extends IntegrationTest {
         registerVerified("old_verified");
         register("old_unverified");
         register("new_unverified");
-        runWorker();
+        runEmailWorker();
         jdbc.update("update users set created_at = now() - interval '25 hours' where username like 'old_%'");
 
         cleanupJob.deleteUnverifiedUsers();
@@ -149,8 +144,8 @@ class EmailVerificationTests extends IntegrationTest {
     @Test
     void parallelClicksUseTheLinkOnce() throws Exception {
         register("mail_race");
-        runWorker();
-        String link = lastLinkTo("mail_race@example.com");
+        runEmailWorker();
+        String link = emails.lastTokenTo("mail_race@example.com");
         Callable<?> click = () -> {
             verificationService.verify(link);
             return null;
@@ -165,16 +160,16 @@ class EmailVerificationTests extends IntegrationTest {
         String email = "mail_retry@example.com";
         emails.breakFor(email);
         register("mail_retry");
-        runWorker();
+        runEmailWorker();
         assertThat(emails.sentTo(email)).isEmpty();
 
         emails.repairFor(email);
         Thread.sleep(150);
-        worker.poll();
+        emailWorker.poll();
 
         assertThat(emails.sentTo(email)).hasSize(1);
-        assertThat(queueSize()).isZero();
-        verify(lastLinkTo(email)).andExpect(status().isOk());
+        assertThat(emailQueueSize()).isZero();
+        verify(emails.lastTokenTo(email)).andExpect(status().isOk());
     }
 
     @Test
@@ -182,14 +177,14 @@ class EmailVerificationTests extends IntegrationTest {
         emails.breakFor("mail_dead@example.com");
         register("mail_dead");
         for (int i = 0; i < 5; i++) {
-            worker.poll();
-            assertThat(queueSize()).isEqualTo(1);
+            emailWorker.poll();
+            assertThat(emailQueueSize()).isEqualTo(1);
             Thread.sleep(150);
         }
 
-        worker.poll();
+        emailWorker.poll();
 
-        assertThat(queueSize()).isZero();
+        assertThat(emailQueueSize()).isZero();
     }
 
     @Test
@@ -200,7 +195,7 @@ class EmailVerificationTests extends IntegrationTest {
             status.setRollbackOnly();
         });
 
-        assertThat(queueSize()).isZero();
+        assertThat(emailQueueSize()).isZero();
     }
 
     @Test
@@ -217,8 +212,8 @@ class EmailVerificationTests extends IntegrationTest {
 
     private String registerVerified(String username) throws Exception {
         register(username);
-        runWorker();
-        verify(lastLinkTo(username + "@example.com")).andExpect(status().isOk());
+        runEmailWorker();
+        verify(emails.lastTokenTo(username + "@example.com")).andExpect(status().isOk());
         return tokenOf(username);
     }
 
@@ -232,22 +227,6 @@ class EmailVerificationTests extends IntegrationTest {
 
     private Long accountsOf(String username) {
         return jdbc.queryForObject("select count(*) from accounts where user_id = ?", Long.class, idOf(username));
-    }
-
-    private void runWorker() {
-        for (int i = 0; i < 20 && queueSize() > 0; i++) {
-            worker.poll();
-        }
-    }
-
-    private long queueSize() {
-        Long size = redis.opsForStream().size(EmailQueue.STREAM);
-        return size == null ? 0 : size;
-    }
-
-    private String lastLinkTo(String email) {
-        String text = emails.sentTo(email).getLast().text();
-        return text.replaceAll("(?s).*verify-email\\?token=(\\S+).*", "$1");
     }
 
     private ResultActions verify(String token) throws Exception {

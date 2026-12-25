@@ -29,6 +29,10 @@ public class FakeEmailSender implements EmailSender {
         return sent.stream().filter(message -> message.to().equals(email)).toList();
     }
 
+    public String lastTokenTo(String email) {
+        return sentTo(email).getLast().text().replaceAll("(?s).*token=(\\S+).*", "$1");
+    }
+
     public void breakFor(String email) {
         broken.add(email);
     }

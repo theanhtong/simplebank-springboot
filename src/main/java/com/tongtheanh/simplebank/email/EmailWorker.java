@@ -1,5 +1,6 @@
 package com.tongtheanh.simplebank.email;
 
+import com.tongtheanh.simplebank.auth.PasswordResetService;
 import java.time.Duration;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -28,17 +29,20 @@ public class EmailWorker {
     private final StringRedisTemplate redis;
     private final StreamOperations<String, String, String> stream;
     private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
     private final int maxAttempts;
     private final Duration retryDelay;
     private boolean groupReady = false;
 
     public EmailWorker(StringRedisTemplate redis,
                        EmailVerificationService emailVerificationService,
+                       PasswordResetService passwordResetService,
                        @Value("${app.email.max-attempts}") int maxAttempts,
                        @Value("${app.email.retry-delay}") Duration retryDelay) {
         this.redis = redis;
         this.stream = redis.opsForStream();
         this.emailVerificationService = emailVerificationService;
+        this.passwordResetService = passwordResetService;
         this.maxAttempts = maxAttempts;
         this.retryDelay = retryDelay;
     }
@@ -93,7 +97,10 @@ public class EmailWorker {
     private void handle(MapRecord<String, String, String> record) {
         try {
             EmailJob job = EmailJob.fromMap(record.getValue());
-            emailVerificationService.sendLink(job.userId());
+            switch (job.type()) {
+                case VERIFY_EMAIL -> emailVerificationService.sendLink(job.userId());
+                case RESET_PASSWORD -> passwordResetService.sendLink(job.userId());
+            }
         } catch (RuntimeException e) {
             log.warn("Email job {} failed, will retry", record.getId(), e);
             return;

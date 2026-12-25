@@ -2,7 +2,6 @@ package com.tongtheanh.simplebank.email;
 
 import com.tongtheanh.simplebank.account.Account;
 import com.tongtheanh.simplebank.account.AccountRepository;
-import com.tongtheanh.simplebank.common.RateLimiter;
 import com.tongtheanh.simplebank.common.SecretToken;
 import com.tongtheanh.simplebank.user.User;
 import com.tongtheanh.simplebank.user.UserRepository;
@@ -24,47 +23,39 @@ public class EmailVerificationService {
     private final AccountRepository accountRepository;
     private final EmailSender emailSender;
     private final ApplicationEventPublisher events;
-    private final RateLimiter rateLimiter;
+    private final EmailRequestLimit emailRequestLimit;
     private final TransactionTemplate transaction;
     private final String baseUrl;
     private final Duration linkTtl;
-    private final int maxRequests;
-    private final Duration requestWindow;
 
     public EmailVerificationService(EmailVerificationRepository verificationRepository,
                                     UserRepository userRepository,
                                     AccountRepository accountRepository,
                                     EmailSender emailSender,
                                     ApplicationEventPublisher events,
-                                    RateLimiter rateLimiter,
+                                    EmailRequestLimit emailRequestLimit,
                                     TransactionTemplate transaction,
                                     @Value("${app.base-url}") String baseUrl,
-                                    @Value("${app.email.link-ttl}") Duration linkTtl,
-                                    @Value("${app.email.max-requests}") int maxRequests,
-                                    @Value("${app.email.request-window}") Duration requestWindow) {
+                                    @Value("${app.email.link-ttl}") Duration linkTtl) {
         this.verificationRepository = verificationRepository;
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.emailSender = emailSender;
         this.events = events;
-        this.rateLimiter = rateLimiter;
+        this.emailRequestLimit = emailRequestLimit;
         this.transaction = transaction;
         this.baseUrl = baseUrl;
         this.linkTtl = linkTtl;
-        this.maxRequests = maxRequests;
-        this.requestWindow = requestWindow;
     }
 
     // Never tells the caller whether the email is registered.
     @Transactional
     public void resendLink(String email) {
-        if (!rateLimiter.tryAcquire("email_request:" + email, maxRequests, requestWindow)) {
-            throw new ResponseStatusException(
-                    HttpStatus.TOO_MANY_REQUESTS, "Too many emails requested, try again later");
-        }
+        emailRequestLimit.count(EmailJob.Type.VERIFY_EMAIL, email);
         userRepository.findByEmail(email)
                 .filter(user -> !user.isEmailVerified())
-                .ifPresent(user -> events.publishEvent(new EmailJob(user.getId())));
+                .ifPresent(user -> events.publishEvent(
+                        new EmailJob(EmailJob.Type.VERIFY_EMAIL, user.getId())));
     }
 
     @Transactional
