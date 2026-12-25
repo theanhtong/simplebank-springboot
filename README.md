@@ -11,6 +11,7 @@ Users can register, log in, check their balance, transfer money and view their h
 ## Features
 
 - Register and log in with JWT
+- Stay logged in with a refresh token, and log out per device
 - Each user has one VND account
 - Bankers can deposit money into an account
 - Transfer money between accounts
@@ -55,7 +56,9 @@ Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
 | Method | Path | Access | Description |
 |---|---|---|---|
 | POST | `/auth/register` | Public | Create a user and an account |
-| POST | `/auth/login` | Public | Get an access token |
+| POST | `/auth/login` | Public | Get an access token (15 minutes) and a refresh token (7 days) |
+| POST | `/auth/refresh` | Refresh token | Get a new access token |
+| POST | `/auth/logout` | Refresh token | End this session |
 | GET | `/users/me` | Logged in | My profile |
 | GET | `/accounts/me` | Logged in | My balance |
 | GET | `/accounts/me/entries?page=0&size=20` | Logged in | My transaction history |
