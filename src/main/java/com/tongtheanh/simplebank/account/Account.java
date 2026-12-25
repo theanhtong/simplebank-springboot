@@ -37,4 +37,11 @@ public class Account {
     public Account(User user) {
         this.user = user;
     }
+
+    public void deposit(long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Deposit amount must be positive");
+        }
+        balance = Math.addExact(balance, amount);
+    }
 }
