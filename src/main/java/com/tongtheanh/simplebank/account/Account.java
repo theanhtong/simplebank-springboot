@@ -44,4 +44,14 @@ public class Account {
         }
         balance = Math.addExact(balance, amount);
     }
+
+    public void withdraw(long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Withdraw amount must be positive");
+        }
+        if (balance < amount) {
+            throw new IllegalStateException("Insufficient balance");
+        }
+        balance -= amount;
+    }
 }
