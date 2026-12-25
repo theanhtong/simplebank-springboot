@@ -1,5 +1,7 @@
 # Simple Bank
 
+[![CI](https://github.com/theanhtong/simplebank-springboot/actions/workflows/ci.yml/badge.svg)](https://github.com/theanhtong/simplebank-springboot/actions/workflows/ci.yml)
+
 A small banking REST API built with Java and Spring Boot.
 Users can register, log in, check their balance, transfer money and view their history.
 
