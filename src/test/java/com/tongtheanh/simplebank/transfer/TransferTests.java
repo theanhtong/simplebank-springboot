@@ -5,11 +5,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import com.tongtheanh.simplebank.account.dto.DepositRequest;
 import com.tongtheanh.simplebank.support.IntegrationTest;
 import com.tongtheanh.simplebank.transfer.dto.TransferRequest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -109,7 +112,7 @@ class TransferTests extends IntegrationTest {
         Customer sender = newCustomer(100);
         Customer receiver = newCustomer(0);
         Callable<?> transferAll = () -> transferService.transfer(
-                sender.userId(), new TransferRequest(receiver.accountId(), 100L));
+                sender.userId(), UUID.randomUUID(), new TransferRequest(receiver.accountId(), 100L));
 
         List<Throwable> errors = runTogether(Collections.nCopies(20, transferAll));
 
@@ -127,9 +130,9 @@ class TransferTests extends IntegrationTest {
         List<Callable<?>> tasks = new ArrayList<>();
         for (int i = 0; i < 25; i++) {
             tasks.add(() -> transferService.transfer(
-                    first.userId(), new TransferRequest(second.accountId(), 1000L)));
+                    first.userId(), UUID.randomUUID(), new TransferRequest(second.accountId(), 1000L)));
             tasks.add(() -> transferService.transfer(
-                    second.userId(), new TransferRequest(first.accountId(), 700L)));
+                    second.userId(), UUID.randomUUID(), new TransferRequest(first.accountId(), 700L)));
         }
 
         assertThat(runTogether(tasks)).isEmpty();
@@ -138,8 +141,106 @@ class TransferTests extends IntegrationTest {
         assertThat(balanceOf(second)).isEqualTo(1_007_500);
     }
 
+    @Test
+    void sameKeyMovesMoneyOnlyOnce() throws Exception {
+        Customer sender = newCustomer(100);
+        Customer receiver = newCustomer(0);
+        String key = UUID.randomUUID().toString();
+
+        String first = transfer(sender, key, receiver.accountId(), "100")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(first, "$.id");
+
+        // The balance is now 0, but a retry still succeeds because no money moves.
+        transfer(sender, key, receiver.accountId(), "100")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.balance").value(0));
+
+        assertThat(balanceOf(sender)).isZero();
+        assertThat(balanceOf(receiver)).isEqualTo(100);
+        assertThat(entriesOf(receiver)).containsExactly(100L);
+    }
+
+    @Test
+    void rejectsSameKeyForDifferentTransfer() throws Exception {
+        Customer sender = newCustomer(100);
+        Customer receiver = newCustomer(0);
+        Customer other = newCustomer(0);
+        String key = UUID.randomUUID().toString();
+        transfer(sender, key, receiver.accountId(), "10").andExpect(status().isCreated());
+
+        transfer(sender, key, receiver.accountId(), "20").andExpect(status().isConflict());
+        transfer(sender, key, other.accountId(), "10").andExpect(status().isConflict());
+
+        assertThat(balanceOf(sender)).isEqualTo(90);
+    }
+
+    @Test
+    void differentSendersCanUseTheSameKey() throws Exception {
+        Customer first = newCustomer(100);
+        Customer second = newCustomer(100);
+        Customer receiver = newCustomer(0);
+        String key = UUID.randomUUID().toString();
+
+        transfer(first, key, receiver.accountId(), "10").andExpect(status().isCreated());
+        transfer(second, key, receiver.accountId(), "10").andExpect(status().isCreated());
+
+        assertThat(balanceOf(receiver)).isEqualTo(20);
+    }
+
+    // A failed transfer is not stored, so the same key works after topping up.
+    @Test
+    void sameKeyCanBeRetriedAfterFailure() throws Exception {
+        Customer sender = newCustomer(0);
+        Customer receiver = newCustomer(0);
+        String key = UUID.randomUUID().toString();
+        transfer(sender, key, receiver.accountId(), "50").andExpect(status().isConflict());
+
+        accountService.deposit(sender.accountId(), new DepositRequest(50L));
+
+        transfer(sender, key, receiver.accountId(), "50").andExpect(status().isCreated());
+        assertThat(balanceOf(receiver)).isEqualTo(50);
+    }
+
+    @Test
+    void rejectsMissingOrInvalidKey() throws Exception {
+        Customer sender = newCustomer(100);
+        Customer receiver = newCustomer(0);
+
+        transfer(sender, "not-a-uuid", receiver.accountId(), "10").andExpect(status().isBadRequest());
+        mvc.perform(post("/transfers")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(sender))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"toAccountId\": " + receiver.accountId() + ", \"amount\": 10}"))
+                .andExpect(status().isBadRequest());
+
+        assertThat(balanceOf(sender)).isEqualTo(100);
+    }
+
+    @Test
+    void concurrentRequestsWithSameKeyMoveMoneyOnlyOnce() throws Exception {
+        Customer sender = newCustomer(1000);
+        Customer receiver = newCustomer(0);
+        UUID key = UUID.randomUUID();
+        Callable<?> transfer = () -> transferService.transfer(
+                sender.userId(), key, new TransferRequest(receiver.accountId(), 100L));
+
+        assertThat(runTogether(Collections.nCopies(20, transfer))).isEmpty();
+
+        assertThat(balanceOf(sender)).isEqualTo(900);
+        assertThat(balanceOf(receiver)).isEqualTo(100);
+    }
+
     private ResultActions transfer(Customer sender, Long toAccountId, String amount) throws Exception {
+        return transfer(sender, UUID.randomUUID().toString(), toAccountId, amount);
+    }
+
+    private ResultActions transfer(Customer sender, String key, Long toAccountId, String amount)
+            throws Exception {
         return mvc.perform(post("/transfers")
+                .header("Idempotency-Key", key)
                 .header(HttpHeaders.AUTHORIZATION, bearer(sender))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"toAccountId\": " + toAccountId + ", \"amount\": " + amount + "}"));

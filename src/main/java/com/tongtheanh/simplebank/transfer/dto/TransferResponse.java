@@ -3,7 +3,7 @@ package com.tongtheanh.simplebank.transfer.dto;
 import com.tongtheanh.simplebank.transfer.Transfer;
 import java.time.Instant;
 
-// balance is the sender's balance after the transfer. Never expose the receiver's balance.
+// balance is the sender's current balance. Never expose the receiver's balance.
 public record TransferResponse(
         Long id,
         Long fromAccountId,

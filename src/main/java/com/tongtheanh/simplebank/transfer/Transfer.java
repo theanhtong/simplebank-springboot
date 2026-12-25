@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -34,11 +35,14 @@ public class Transfer {
 
     private long amount;
 
+    private UUID idempotencyKey;
+
     private Instant createdAt = Instant.now();
 
-    public Transfer(Account fromAccount, Account toAccount, long amount) {
+    public Transfer(Account fromAccount, Account toAccount, long amount, UUID idempotencyKey) {
         this.fromAccount = fromAccount;
         this.toAccount = toAccount;
         this.amount = amount;
+        this.idempotencyKey = idempotencyKey;
     }
 }

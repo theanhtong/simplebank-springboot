@@ -7,6 +7,8 @@ import com.tongtheanh.simplebank.entry.EntryRepository;
 import com.tongtheanh.simplebank.entry.EntryType;
 import com.tongtheanh.simplebank.transfer.dto.TransferRequest;
 import com.tongtheanh.simplebank.transfer.dto.TransferResponse;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,7 +24,7 @@ public class TransferService {
     private final TransferRepository transferRepository;
 
     @Transactional
-    public TransferResponse transfer(Long userId, TransferRequest request) {
+    public TransferResponse transfer(Long userId, UUID idempotencyKey, TransferRequest request) {
         // Load only the id: an Account loaded before the lock would keep its old balance.
         Long fromId = accountRepository.findIdByUserId(userId)
                 .orElseThrow(TransferService::accountNotFound);
@@ -40,6 +42,13 @@ public class TransferService {
         Account from = first.getId().equals(fromId) ? first : second;
         Account to = first.getId().equals(fromId) ? second : first;
 
+        // The sender's row is locked, so a duplicate request waits here and then sees the first one.
+        Optional<Transfer> previous =
+                transferRepository.findByFromAccountIdAndIdempotencyKey(fromId, idempotencyKey);
+        if (previous.isPresent()) {
+            return replay(previous.get(), toId, amount);
+        }
+
         // Check the balance only after both rows are locked.
         if (from.getBalance() < amount) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Insufficient balance");
@@ -48,11 +57,21 @@ public class TransferService {
         from.withdraw(amount);
         to.deposit(amount);
 
-        Transfer transfer = transferRepository.save(new Transfer(from, to, amount));
+        Transfer transfer = transferRepository.save(new Transfer(from, to, amount, idempotencyKey));
         entryRepository.save(new Entry(from, EntryType.TRANSFER, -amount));
         entryRepository.save(new Entry(to, EntryType.TRANSFER, amount));
 
         return TransferResponse.from(transfer);
+    }
+
+    private static TransferResponse replay(Transfer previous, Long toId, long amount) {
+        boolean sameRequest = previous.getToAccount().getId().equals(toId)
+                && previous.getAmount() == amount;
+        if (!sameRequest) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Idempotency key was already used for a different transfer");
+        }
+        return TransferResponse.from(previous);
     }
 
     private Account lockAccount(Long id) {

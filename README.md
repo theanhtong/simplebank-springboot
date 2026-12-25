@@ -26,6 +26,7 @@ Flyway, Swagger, Docker, JUnit 5, Testcontainers
 - **All or nothing:** a transfer runs in one database transaction.
 - **No lost updates:** account rows are locked before the balance is read.
 - **No deadlocks:** the account with the lower ID is always locked first.
+- **No double transfers:** a retry with the same `Idempotency-Key` header moves the money only once.
 - **Tested:** integration tests run many transfers at the same time on a real PostgreSQL database.
 
 ## Getting started
@@ -63,9 +64,14 @@ Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
 
 Send the token in the `Authorization: Bearer <token>` header.
 
-Example transfer:
+Example transfer. Use a new UUID for each transfer, and the same one when you retry:
 
-```json
+```http
+POST /transfers
+Authorization: Bearer <token>
+Idempotency-Key: 0b6f3d0e-5c1a-4e0b-9a57-2f3c8d1e7a44
+Content-Type: application/json
+
 { "toAccountId": 2, "amount": 30000 }
 ```
 
