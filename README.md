@@ -10,7 +10,7 @@ Users can register, log in, check their balance, transfer money and view their h
 
 ## Features
 
-- Register and log in with JWT
+- Register, verify the email with a link, and log in with JWT
 - Stay logged in with a refresh token, and log out per device
 - Login is locked for 15 minutes after 5 wrong passwords
 - Change the password, which logs out all other devices
@@ -23,7 +23,7 @@ Users can register, log in, check their balance, transfer money and view their h
 ## Tech stack
 
 Java 21, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL 17,
-Redis, Flyway, Swagger, Docker, JUnit 5, Testcontainers
+Redis, Flyway, Spring Mail, Swagger, Docker, JUnit 5, Testcontainers
 
 ## Safe money transfers
 
@@ -32,6 +32,16 @@ Redis, Flyway, Swagger, Docker, JUnit 5, Testcontainers
 - **No deadlocks:** the account with the lower ID is always locked first.
 - **No double transfers:** a retry with the same `Idempotency-Key` header moves the money only once.
 - **Tested:** integration tests run many transfers at the same time on a real PostgreSQL database.
+
+## Emails
+
+- **Fast API:** emails go to a Redis Streams queue and a background worker sends them.
+- **Not lost:** a failed email is tried up to 5 times, also after the app restarts.
+- **Safe links:** a link works once, for 15 minutes, and only its hash is stored.
+- **No spam:** each IP can register 10 times and ask for 20 new links per hour, and each email gets at most 5 new links.
+- **No blocked names:** users who do not verify within 24 hours are deleted.
+- **Any provider:** the app sends over SMTP, so changing the provider only needs new `MAIL_*` values in `.env`.
+  For a provider without SMTP, write another class that implements `EmailSender`.
 
 ## Getting started
 
@@ -44,13 +54,13 @@ You need Docker. Java 21 is only needed for development.
    openssl rand -base64 32
    ```
 
-3. Start PostgreSQL, Redis and the app:
+3. Start PostgreSQL, Redis, Mailpit and the app:
 
    ```bash
    docker compose --profile app up -d --build
    ```
 
-   For development, run only PostgreSQL and Redis in Docker and the app with Maven:
+   For development, run only PostgreSQL, Redis and Mailpit in Docker and the app with Maven:
 
    ```bash
    docker compose up -d
@@ -59,16 +69,19 @@ You need Docker. Java 21 is only needed for development.
 
 The API runs at `http://localhost:8081`.
 Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
+Open `http://localhost:8025` to read the emails. Mailpit catches them, so nothing is really sent.
 
 ## API
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/auth/register` | Public | Create a user and an account |
+| POST | `/auth/register` | Public | Create a user and send a link to the email |
 | POST | `/auth/login` | Public | Get an access token (15 minutes) and a refresh token (7 days) |
 | POST | `/auth/refresh` | Refresh token | Get a new access token |
 | POST | `/auth/logout` | Refresh token | End this session |
 | POST | `/auth/change-password` | Logged in | Change my password, end all sessions and get new tokens |
+| GET | `/auth/verify-email?token=...` | Email link | Verify the email and create the account |
+| POST | `/auth/resend-verification` | Public | Send a new link |
 | GET | `/users/me` | Logged in | My profile |
 | PUT | `/users/me` | Logged in | Update my full name |
 | GET | `/accounts/me` | Logged in | My balance |

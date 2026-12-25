@@ -18,13 +18,24 @@ services:
 
   redis:
     image: redis:7-alpine
+    # Keeps queued emails when Redis restarts
+    command: redis-server --appendonly yes
     ports:
       - "127.0.0.1:${REDIS_PORT}:6379"
+    volumes:
+      - redisdata:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # Catches every email instead of sending it. Read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   # Starts only with: docker compose --profile app up
   app:
@@ -38,6 +49,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
       JWT_SECRET: ${JWT_SECRET}
     ports:
       - "127.0.0.1:8081:8081"
@@ -48,3 +61,4 @@ services:
         condition: service_healthy
 volumes:
   pgdata:
+  redisdata:

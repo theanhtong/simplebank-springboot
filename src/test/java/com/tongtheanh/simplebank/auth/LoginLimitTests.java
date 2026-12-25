@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,8 +21,6 @@ class LoginLimitTests extends IntegrationTest {
 
     @Autowired
     private AuthService authService;
-    @Autowired
-    private StringRedisTemplate redis;
 
     @Test
     void locksAfterFiveWrongPasswords() {
@@ -83,6 +80,7 @@ class LoginLimitTests extends IntegrationTest {
     private void register(String username) {
         authService.register(new RegisterRequest(
                 username, PASSWORD, "Limit User", username + "@example.com"));
+        verifyEmailOf(username);
     }
 
     private void failLogins(String username, int times) {

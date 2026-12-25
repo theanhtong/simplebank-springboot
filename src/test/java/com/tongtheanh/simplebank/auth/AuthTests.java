@@ -30,16 +30,16 @@ class AuthTests extends IntegrationTest {
     private AuthService authService;
 
     @Test
-    void registerCreatesUserWithEmptyAccount() throws Exception {
+    void registerDoesNotCreateAnAccountYet() throws Exception {
         register("reg_ok", PASSWORD, "reg_ok@example.com")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("reg_ok"))
                 .andExpect(jsonPath("$.hashedPassword").doesNotExist());
 
-        Long balance = jdbc.queryForObject("""
-                select a.balance from accounts a join users u on u.id = a.user_id
+        Long accounts = jdbc.queryForObject("""
+                select count(*) from accounts a join users u on u.id = a.user_id
                 where u.username = 'reg_ok'""", Long.class);
-        assertThat(balance).isZero();
+        assertThat(accounts).isZero();
     }
 
     @ParameterizedTest
@@ -89,6 +89,7 @@ class AuthTests extends IntegrationTest {
     @Test
     void loginReturnsWorkingToken() throws Exception {
         register("login_ok", PASSWORD, "login_ok@example.com").andExpect(status().isCreated());
+        verifyEmailOf("login_ok");
 
         String body = login("login_ok", PASSWORD)
                 .andExpect(status().isOk())
@@ -105,6 +106,7 @@ class AuthTests extends IntegrationTest {
     @Test
     void rejectsWrongCredentials() throws Exception {
         register("login_bad", PASSWORD, "login_bad@example.com").andExpect(status().isCreated());
+        verifyEmailOf("login_bad");
 
         login("login_bad", "wrong-password").andExpect(status().isUnauthorized());
         login("no_such_user", PASSWORD).andExpect(status().isUnauthorized());

@@ -61,6 +61,7 @@ class UserTests extends IntegrationTest {
             String username = "profile_race_" + i;
             Long userId = authService.register(
                     new RegisterRequest(username, "secret123", "Race User", username + "@example.com")).id();
+            verifyEmailOf(username);
 
             List<Throwable> errors = runTogether(List.of(
                     () -> authService.changePassword(userId,

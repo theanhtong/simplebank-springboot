@@ -135,6 +135,7 @@ class SessionTests extends IntegrationTest {
     private String registerAndLogin(String username) throws Exception {
         authService.register(new RegisterRequest(
                 username, PASSWORD, "Session User", username + "@example.com"));
+        verifyEmailOf(username);
         return login(username);
     }
 

@@ -1,12 +1,11 @@
 package com.tongtheanh.simplebank.auth;
 
-import com.tongtheanh.simplebank.account.Account;
-import com.tongtheanh.simplebank.account.AccountRepository;
 import com.tongtheanh.simplebank.auth.dto.AccessTokenResponse;
 import com.tongtheanh.simplebank.auth.dto.ChangePasswordRequest;
 import com.tongtheanh.simplebank.auth.dto.LoginRequest;
 import com.tongtheanh.simplebank.auth.dto.LoginResponse;
 import com.tongtheanh.simplebank.auth.dto.RegisterRequest;
+import com.tongtheanh.simplebank.email.EmailJob;
 import com.tongtheanh.simplebank.session.SessionService;
 import com.tongtheanh.simplebank.user.User;
 import com.tongtheanh.simplebank.user.UserRepository;
@@ -14,6 +13,7 @@ import com.tongtheanh.simplebank.user.UserResponse;
 import jakarta.transaction.Transactional;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,11 +24,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class AuthService {
     private final UserRepository userRepository;
-    private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final SessionService sessionService;
     private final LoginAttemptService loginAttemptService;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
@@ -52,7 +52,8 @@ public class AuthService {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Username or email already exists", e);
         }
-        accountRepository.save(new Account(user));
+        // The bank account is created when the user verifies the email.
+        events.publishEvent(new EmailJob(user.getId()));
 
         return UserResponse.from(user);
     }
@@ -64,6 +65,9 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Invalid username or password"));
         loginAttemptService.reset(user.getUsername());
+        if (!user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Verify your email first");
+        }
         return startSession(user, userAgent, clientIp);
     }
 

@@ -99,6 +99,7 @@ class ChangePasswordTests extends IntegrationTest {
     private LoginResponse registerAndLogin(String username) {
         authService.register(new RegisterRequest(
                 username, OLD, "Change User", username + "@example.com"));
+        verifyEmailOf(username);
         return authService.login(new LoginRequest(username, OLD), null, null);
     }
 

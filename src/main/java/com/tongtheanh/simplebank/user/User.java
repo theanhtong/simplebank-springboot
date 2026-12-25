@@ -1,5 +1,6 @@
 package com.tongtheanh.simplebank.user;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -30,6 +31,9 @@ public class User {
 
     private String email;
 
+    @Column(name = "is_email_verified")
+    private boolean emailVerified = false;
+
     @Enumerated(EnumType.STRING)
     private Role role = Role.DEPOSITOR;
 
@@ -44,6 +48,10 @@ public class User {
 
     public void updateProfile(String fullName) {
         this.fullName = fullName;
+    }
+
+    public void verifyEmail() {
+        this.emailVerified = true;
     }
 
     public void changePassword(String hashedPassword) {

@@ -27,7 +27,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
+                                "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout",
+                                "/auth/resend-verification").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/verify-email").permitAll()
                         .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/accounts/*/deposit").hasRole("BANKER")
                         .anyRequest().authenticated())
