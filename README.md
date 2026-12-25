@@ -32,7 +32,7 @@ Flyway, Swagger, Docker, JUnit 5, Testcontainers
 
 ## Getting started
 
-You need Java 21 and Docker.
+You need Docker. Java 21 is only needed for development.
 
 1. Copy `.env.example` to `.env`.
 2. Set `POSTGRES_PASSWORD` and `JWT_SECRET`. You can create a secret with:
@@ -42,6 +42,12 @@ You need Java 21 and Docker.
    ```
 
 3. Start the database and the app:
+
+   ```bash
+   docker compose --profile app up -d --build
+   ```
+
+   For development, run only the database in Docker and the app with Maven:
 
    ```bash
    docker compose up -d
