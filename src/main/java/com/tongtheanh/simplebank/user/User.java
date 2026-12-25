@@ -41,4 +41,12 @@ public class User {
         this.fullName = fullName;
         this.email = email;
     }
+
+    public void updateProfile(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public void changePassword(String hashedPassword) {
+        this.hashedPassword = hashedPassword;
+    }
 }

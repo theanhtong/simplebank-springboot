@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = "app.jwt.secret=dGVzdC1vbmx5LXNlY3JldC1rZXktMzItYnl0ZXMhISE=")
 @AutoConfigureMockMvc
-@Import(PostgresTestConfig.class)
+@Import(ContainersTestConfig.class)
 public abstract class IntegrationTest {
 
     private static final AtomicInteger COUNTER = new AtomicInteger();

@@ -58,6 +58,11 @@ public class SessionService {
     }
 
     @Transactional
+    public void blockAll(Long userId) {
+        sessionRepository.blockByUserId(userId);
+    }
+
+    @Transactional
     public int deleteExpired() {
         return sessionRepository.deleteExpiredBefore(Instant.now());
     }

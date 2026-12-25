@@ -18,6 +18,10 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
     void blockByHash(@Param("hash") String hash);
 
     @Modifying
+    @Query("update Session s set s.blocked = true where s.user.id = :userId and s.blocked = false")
+    void blockByUserId(@Param("userId") Long userId);
+
+    @Modifying
     @Query("delete from Session s where s.expiresAt < :now")
     int deleteExpiredBefore(@Param("now") Instant now);
 }

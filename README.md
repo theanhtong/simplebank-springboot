@@ -12,6 +12,9 @@ Users can register, log in, check their balance, transfer money and view their h
 
 - Register and log in with JWT
 - Stay logged in with a refresh token, and log out per device
+- Login is locked for 15 minutes after 5 wrong passwords
+- Change the password, which logs out all other devices
+- Update the profile
 - Each user has one VND account
 - Bankers can deposit money into an account
 - Transfer money between accounts
@@ -20,7 +23,7 @@ Users can register, log in, check their balance, transfer money and view their h
 ## Tech stack
 
 Java 21, Spring Boot 4, Spring Security, Spring Data JPA, PostgreSQL 17,
-Flyway, Swagger, Docker, JUnit 5, Testcontainers
+Redis, Flyway, Swagger, Docker, JUnit 5, Testcontainers
 
 ## Safe money transfers
 
@@ -41,13 +44,13 @@ You need Docker. Java 21 is only needed for development.
    openssl rand -base64 32
    ```
 
-3. Start the database and the app:
+3. Start PostgreSQL, Redis and the app:
 
    ```bash
    docker compose --profile app up -d --build
    ```
 
-   For development, run only the database in Docker and the app with Maven:
+   For development, run only PostgreSQL and Redis in Docker and the app with Maven:
 
    ```bash
    docker compose up -d
@@ -65,7 +68,9 @@ Open `http://localhost:8081/swagger-ui.html` to see and try every endpoint.
 | POST | `/auth/login` | Public | Get an access token (15 minutes) and a refresh token (7 days) |
 | POST | `/auth/refresh` | Refresh token | Get a new access token |
 | POST | `/auth/logout` | Refresh token | End this session |
+| POST | `/auth/change-password` | Logged in | Change my password, end all sessions and get new tokens |
 | GET | `/users/me` | Logged in | My profile |
+| PUT | `/users/me` | Logged in | Update my full name |
 | GET | `/accounts/me` | Logged in | My balance |
 | GET | `/accounts/me/entries?page=0&size=20` | Logged in | My transaction history |
 | POST | `/accounts/{id}/deposit` | Banker | Deposit money |
@@ -86,7 +91,7 @@ Content-Type: application/json
 
 ## Run the tests
 
-Docker must be running. The tests use a temporary database.
+Docker must be running. The tests use a temporary database and Redis.
 
 ```bash
 ./mvnw test

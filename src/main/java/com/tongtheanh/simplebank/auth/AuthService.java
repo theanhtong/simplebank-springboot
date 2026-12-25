@@ -3,6 +3,7 @@ package com.tongtheanh.simplebank.auth;
 import com.tongtheanh.simplebank.account.Account;
 import com.tongtheanh.simplebank.account.AccountRepository;
 import com.tongtheanh.simplebank.auth.dto.AccessTokenResponse;
+import com.tongtheanh.simplebank.auth.dto.ChangePasswordRequest;
 import com.tongtheanh.simplebank.auth.dto.LoginRequest;
 import com.tongtheanh.simplebank.auth.dto.LoginResponse;
 import com.tongtheanh.simplebank.auth.dto.RegisterRequest;
@@ -27,6 +28,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final SessionService sessionService;
+    private final LoginAttemptService loginAttemptService;
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
@@ -56,13 +58,31 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request, String userAgent, String clientIp) {
+        loginAttemptService.countAttempt(request.username());
         User user = userRepository.findByUsername(request.username())
                 .filter(u -> passwordEncoder.matches(request.password(), u.getHashedPassword()))
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Invalid username or password"));
-        String refreshToken = sessionService.create(user, userAgent, clientIp);
-        return new LoginResponse(
-                tokenService.createAccessToken(user), refreshToken, UserResponse.from(user));
+        loginAttemptService.reset(user.getUsername());
+        return startSession(user, userAgent, clientIp);
+    }
+
+    // Ends every session, then starts a new one for the device that made the change.
+    @Transactional
+    public LoginResponse changePassword(
+            Long userId, ChangePasswordRequest request, String userAgent, String clientIp) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        loginAttemptService.countAttempt(user.getUsername());
+        if (!passwordEncoder.matches(request.currentPassword(), user.getHashedPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+        }
+        loginAttemptService.reset(user.getUsername());
+
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        sessionService.blockAll(userId);
+        return startSession(user, userAgent, clientIp);
     }
 
     public AccessTokenResponse refresh(String refreshToken) {
@@ -72,5 +92,11 @@ public class AuthService {
 
     public void logout(String refreshToken) {
         sessionService.block(refreshToken);
+    }
+
+    private LoginResponse startSession(User user, String userAgent, String clientIp) {
+        String refreshToken = sessionService.create(user, userAgent, clientIp);
+        return new LoginResponse(
+                tokenService.createAccessToken(user), refreshToken, UserResponse.from(user));
     }
 }
