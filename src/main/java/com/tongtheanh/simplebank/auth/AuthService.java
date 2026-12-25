@@ -9,7 +9,9 @@ import com.tongtheanh.simplebank.user.User;
 import com.tongtheanh.simplebank.user.UserRepository;
 import com.tongtheanh.simplebank.user.UserResponse;
 import jakarta.transaction.Transactional;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,18 +27,26 @@ public class AuthService {
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
+        String email = request.email().toLowerCase(Locale.ROOT);
+
         if (userRepository.existsByUsername(request.username())){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already exists");
         }
-        if (userRepository.existsByEmail(request.email())){
+        if (userRepository.existsByEmail(email)){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
 
-        User user = userRepository.save(new User(
+        User user = new User(
                 request.username(),
                 passwordEncoder.encode(request.password()),
                 request.fullName(),
-                request.email()));
+                email);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Username or email already exists", e);
+        }
         accountRepository.save(new Account(user));
 
         return UserResponse.from(user);
