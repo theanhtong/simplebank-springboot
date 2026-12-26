@@ -137,11 +137,13 @@ function refresh(): Promise<void> {
 
 async function sendAsUser(path: string, options: Options = {}): Promise<Response> {
   if (!accessToken) await refresh()
+  const usedToken = accessToken
   try {
     return await sendWithToken(path, options)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
-    await refresh()
+    // Another request may have refreshed the token while this one was waiting.
+    if (accessToken === usedToken) await refresh()
     return sendWithToken(path, options)
   }
 }
