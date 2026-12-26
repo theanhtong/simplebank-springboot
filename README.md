@@ -2,11 +2,15 @@
 
 [![CI](https://github.com/theanhtong/simplebank-springboot/actions/workflows/ci.yml/badge.svg)](https://github.com/theanhtong/simplebank-springboot/actions/workflows/ci.yml)
 
-A small banking REST API built with Java and Spring Boot.
+A small banking app: a REST API built with Java and Spring Boot, and a web app built with React.
 Users can register, log in, check their balance, transfer money and view their history.
 
 > **Note:** This is a personal learning project, not a real banking product.
 > Please do not use it with real money or real user data.
+
+| Log in | Balance and history | Transfer |
+|---|---|---|
+| ![Login page](docs/images/login.png) | ![Home page with balance and history](docs/images/home.png) | ![Transfer page](docs/images/transfer.png) |
 
 ## Features
 
@@ -119,6 +123,10 @@ The `web` folder has pages for every endpoint: register, log in, reset the passw
 see the balance and history, transfer money, edit the profile, and deposit (bankers only).
 In Docker, Nginx serves the files and sends `/api` requests to the API.
 
+## Deploy
+
+The production setup is ready, with HTTPS and real emails. See [docs/deploy.md](docs/deploy.md).
+
 ## API
 
 | Method | Path | Access | Description |
@@ -165,8 +173,15 @@ Content-Type: application/json
 
 ## Run the tests
 
-Docker must be running. The tests use a temporary database and Redis.
+API: Docker must be running. The tests use a temporary database and Redis.
 
 ```bash
 ./mvnw test
+```
+
+Web app: the tests use a fake API, so nothing else has to run.
+
+```bash
+cd web
+npm test
 ```
